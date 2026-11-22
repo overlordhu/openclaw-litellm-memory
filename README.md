@@ -321,6 +321,8 @@ python3 extractor/extract.py --live --rotate
 
 Then schedule `extract.py` (every ~15 minutes) and `prune.py` (weekly) with the provided systemd units or your own scheduler.
 
+> **`quickstart.sh` overwrites this compose.** If you also manage the gateway through LiteLLM's official `quickstart.sh` wrapper, its `update` action (and a fresh install) re-downloads the *stock* `docker-compose.quickstart.yml` over this repo's custom one, silently dropping the callback wiring — see [Limitations](#limitations-and-caveats).
+
 ### systemd
 
 ```bash
@@ -411,6 +413,7 @@ The recommended cadence is **extract every 15 minutes** (low latency from observ
 4. **Extraction quality is prompt-bound.** The prompt rejects operational chatter, but prompt-based filters are soft. If noise recurs, tighten the prompt or add more `MEMORY_CAPTURE_AUTOMATION_MARKERS`.
 5. **The agent tier is unused in v1.** The extractor writes org and team tiers only; per-agent (`user_id`) memory is intentionally deferred.
 6. **Best-effort writes.** Capture and usage-tracking failures are swallowed by design so they can never block an agent turn. The tradeoff is that a broken capture path fails silently — `verify.sh` is how you notice.
+7. **LiteLLM's `quickstart.sh` overwrites this compose.** If you run the gateway through LiteLLM's official `quickstart.sh` wrapper (the menu-driven script that downloads `docker-compose.quickstart.yml`), its `update` action — and a fresh install on a new host — re-downloads the *stock* compose over this repo's custom one, silently dropping the three bind mounts and the `--config` flag. The capture callback then stops firing, and the systemd units are lost on a host move. Use one or the other: manage the gateway with this repo's compose, or re-apply the compose changes and reinstall the systemd units after every `quickstart.sh update` / machine move. `verify.sh` detects the breakage (empty queue, failed callback check).
 
 ---
 
