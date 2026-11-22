@@ -1,0 +1,35 @@
+{
+  "gateway": {
+    "base_url": "http://localhost:4000/v1",
+    "memory_url": "http://localhost:4000/v1/memory"
+  },
+  "auth": {
+    "master_key_env": "LITELLM_MASTER_KEY",
+    "env_file": "./.env"
+  },
+  "extractor": {
+    "model": "gpt-4o-mini",
+    "queue_path": "./capture/events.jsonl",
+    "staging_path": "./capture/staging/proposed.jsonl",
+    "updatable_categories": ["fact", "pref", "status"]
+  },
+  "recall": {
+    "limit": 20,
+    "team_map": {
+      "agent-researcher": "research",
+      "agent-writer": "content",
+      "agent-dev": "engineering"
+    }
+  },
+  "prune": {
+    "retention_days": {
+      "status": 60,
+      "fact": 180,
+      "pref": 180,
+      "decision": 365,
+      "policy": 365
+    },
+    "default_retention_days": 180,
+    "recent_use_window_days": 90
+  }
+}

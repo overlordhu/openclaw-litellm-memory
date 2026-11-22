@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the OpenClaw <-> LiteLLM memory extractor every 15 minutes
+
+[Timer]
+OnCalendar=*:0/15
+Persistent=true
+Unit=litellm-memory-extractor.service
+
+[Install]
+WantedBy=timers.target

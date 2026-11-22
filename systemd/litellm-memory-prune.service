@@ -1,0 +1,11 @@
+[Unit]
+Description=OpenClaw <-> LiteLLM memory pruning (retention-based cleanup)
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/openclaw-litellm-memory
+Environment=OPENCLAW_LITELLM_MEMORY_CONFIG=/opt/openclaw-litellm-memory/config.json
+ExecStart=/usr/bin/python3 /opt/openclaw-litellm-memory/extractor/prune.py
+StandardOutput=journal
+StandardError=journal

@@ -1,0 +1,14 @@
+# Runtime capture queue + staging. These files can contain raw agent
+# conversation data; never commit them.
+/capture/
+*.processing
+
+# Secrets. LiteLLM writes its master key and salt here.
+.env
+
+# Local config (copy config.example.json -> config.json and edit).
+/config.json
+
+# Python
+__pycache__/
+*.pyc

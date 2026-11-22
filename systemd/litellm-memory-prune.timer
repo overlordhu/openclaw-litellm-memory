@@ -1,0 +1,10 @@
+[Unit]
+Description=Prune expired OpenClaw <-> LiteLLM memory weekly
+
+[Timer]
+OnCalendar=Sun 03:00
+Persistent=true
+Unit=litellm-memory-prune.service
+
+[Install]
+WantedBy=timers.target

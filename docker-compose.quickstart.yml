@@ -1,0 +1,65 @@
+# OpenClaw <-> LiteLLM memory connector — the LiteLLM proxy plus a Postgres
+# database, with the memory-capture callback wired in.
+#
+# This is the stock LiteLLM Docker quickstart (from the LiteLLM docs) extended
+# with three things the connector needs:
+#   1. the callbacks/ directory is mounted read-only and put on PYTHONPATH;
+#   2. config.yaml is mounted and passed via `--config` so the callback loads;
+#   3. the capture queue directory is mounted writable and its location is
+#      exposed to the callback via MEMORY_CAPTURE_QUEUE.
+#
+# Compose reads `.env` from this directory. Create it once (do not regenerate
+# LITELLM_SALT_KEY later — it makes credentials already stored in the database
+# unreadable):
+#
+#   printf 'LITELLM_MASTER_KEY=sk-%s\nLITELLM_SALT_KEY=sk-%s\n' \
+#     "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .env
+#
+# Then:  docker compose -f docker-compose.quickstart.yml up -d
+services:
+  litellm:
+    image: ghcr.io/berriai/litellm:main-stable
+    command: ["--port", "4000", "--config", "/app/config.yaml"]
+    ports:
+      # LITELLM_BIND is empty by default, so this stays "4000:4000". Set
+      # LITELLM_BIND="127.0.0.1:" to listen on loopback only.
+      - "${LITELLM_BIND:-}${LITELLM_PORT:-4000}:4000"
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?set it in .env - see the header of this file}
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:?set it in .env - see the header of this file}
+      DATABASE_URL: postgresql://litellm:${POSTGRES_PASSWORD:-litellm}@db:5432/litellm
+      STORE_MODEL_IN_DB: "True"
+      PYTHONPATH: "/app/callbacks"
+      # --- memory-capture callback configuration (see callbacks/memory_capture.py) ---
+      MEMORY_CAPTURE_QUEUE: "/app/capture/events.jsonl"
+      # Comma-separated prompt substrings that mark scheduled/operational runs
+      # to skip (so routine chatter doesn't become "durable knowledge").
+      MEMORY_CAPTURE_AUTOMATION_MARKERS: "${MEMORY_CAPTURE_AUTOMATION_MARKERS:-}"
+      # Comma-separated key aliases whose traffic is never captured.
+      MEMORY_CAPTURE_EXCLUDED_ALIASES: "${MEMORY_CAPTURE_EXCLUDED_ALIASES:-}"
+      # Comma-separated model prefixes to skip (tool-listing noise etc.).
+      MEMORY_CAPTURE_EXCLUDED_MODEL_PREFIXES: "${MEMORY_CAPTURE_EXCLUDED_MODEL_PREFIXES:-MCP:}"
+    volumes:
+      - ./callbacks:/app/callbacks:ro
+      - ./config.yaml:/app/config.yaml:ro
+      - ./capture:/app/capture
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: litellm
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-litellm}
+      POSTGRES_DB: litellm
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U litellm"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:

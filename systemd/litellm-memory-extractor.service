@@ -1,0 +1,11 @@
+[Unit]
+Description=OpenClaw <-> LiteLLM memory extractor (automatic memory capture, team-scoped)
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/openclaw-litellm-memory
+Environment=OPENCLAW_LITELLM_MEMORY_CONFIG=/opt/openclaw-litellm-memory/config.json
+ExecStart=/usr/bin/python3 /opt/openclaw-litellm-memory/extractor/extract.py --live --rotate
+StandardOutput=journal
+StandardError=journal

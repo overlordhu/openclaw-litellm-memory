@@ -1,0 +1,18 @@
+# Minimal LiteLLM config: only the custom capture callback.
+#
+# Models, virtual keys and spend logs live in Postgres (STORE_MODEL_IN_DB=True).
+# Custom callback modules cannot be registered through the DB /config/update
+# overlay (LiteLLM only applies a whitelist of safe DB settings); they must be
+# declared here so initialize_callbacks_on_proxy loads them at startup.
+#
+# The module path "memory_capture.capture_handler" resolves against the
+# PYTHONPATH the container sets (/app/callbacks; see docker-compose.quickstart.yml).
+litellm_settings:
+  callbacks:
+    - memory_capture.capture_handler
+general_settings:
+  # Subnets allowed to reach the proxy. "0.0.0.0/0" (the Docker default bridge)
+  # is permissive and convenient for a single-node evaluation; narrow it to your
+  # actual subnet in production.
+  trusted_proxy_ranges:
+    - "0.0.0.0/0"
