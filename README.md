@@ -284,6 +284,8 @@ The one genuinely easy mistake is the **queue path**. Three places must agree:
 
 In the quickstart layout, run everything from the repository root: the container writes `/app/capture/events.jsonl` which is the host's `./capture/events.jsonl`, and `extractor.queue_path` defaults to `./capture/events.jsonl`. For a systemd install under `/opt/openclaw-litellm-memory`, the unit files set `WorkingDirectory` there and pass an absolute `OPENCLAW_LITELLM_MEMORY_CONFIG`, so relative paths still resolve correctly.
 
+There is a second, equally silent failure: **ownership**. The `berriai/litellm` image runs as **`nonroot` (uid 65532)** in recent releases, and the callback writes the queue *inside* the container, so the host `./capture/` directory must be writable by that uid. If it isn't, the callback fails with a swallowed `PermissionError` and the store stops updating with no error anywhere. Fix: `chown 65532:65532 ./capture/` (the host-side extractor runs as root, so the read/rotate side is unaffected). Re-check after any LiteLLM image upgrade, since the runtime uid is image-specific.
+
 ---
 
 ## Installation
@@ -412,7 +414,7 @@ The recommended cadence is **extract every 15 minutes** (low latency from observ
 3. **LiteLLM API drift.** If you run the `latest` image, callback signatures or `/v1/memory` shapes can change. Run `verify.sh` after any upgrade; a breakage shows up as an empty queue or a read failure.
 4. **Extraction quality is prompt-bound.** The prompt rejects operational chatter, but prompt-based filters are soft. If noise recurs, tighten the prompt or add more `MEMORY_CAPTURE_AUTOMATION_MARKERS`.
 5. **The agent tier is unused in v1.** The extractor writes org and team tiers only; per-agent (`user_id`) memory is intentionally deferred.
-6. **Best-effort writes.** Capture and usage-tracking failures are swallowed by design so they can never block an agent turn. The tradeoff is that a broken capture path fails silently — `verify.sh` is how you notice.
+6. **Best-effort writes.** Capture and usage-tracking failures are swallowed by design so they can never block an agent turn. The tradeoff is that a broken capture path fails silently — `verify.sh` is how you notice (an empty queue is most often the `./capture/` ownership/uid-65532 issue described under [Paths](#paths)).
 7. **LiteLLM's `quickstart.sh` overwrites this compose.** If you run the gateway through LiteLLM's official `quickstart.sh` wrapper (the menu-driven script that downloads `docker-compose.quickstart.yml`), its `update` action — and a fresh install on a new host — re-downloads the *stock* compose over this repo's custom one, silently dropping the three bind mounts and the `--config` flag. The capture callback then stops firing, and the systemd units are lost on a host move. Use one or the other: manage the gateway with this repo's compose, or re-apply the compose changes and reinstall the systemd units after every `quickstart.sh update` / machine move. `verify.sh` detects the breakage (empty queue, failed callback check).
 
 ---
